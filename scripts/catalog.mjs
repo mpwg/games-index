@@ -15,8 +15,8 @@ function card(slug, fields) {
   if (!icon.startsWith("/" + slug + "/") ||
       !/^\/(?:[\w.-]+\/)+[\w.-]+\.(?:png|svg|jpg|webp|avif|ico)$/.test(icon) ||
       icon.split("/").some(part => part === ".." || part === ".")) return null;
-  if (theme !== undefined && theme !== "bus" && theme !== "cat") return null;
-  return { title, de, en, icon, ...(theme && { theme }) };
+  const known = theme === "bus" || theme === "cat";
+  return { title, de, en, icon, ...(known && { theme }) };
 }
 
 export function recordFor({ slug, hash, ...fields }) {

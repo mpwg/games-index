@@ -13,7 +13,7 @@ test("publish just the display fields as metadata, using one stable key per slug
   for (const change of [
     { slug: "Star" }, { slug: "../star-3" }, { hash: "" }, { title: "" }, { de: null },
     { icon: "/other/icon.png" }, { icon: "/star-3/../icon.svg" }, { icon: "/star-3/%2ficon.svg" },
-    { icon: "/star-3/web.js" }, { theme: "bad" }, { en: "ü".repeat(520) },
+    { icon: "/star-3/web.js" }, { en: "ü".repeat(520) },
   ]) {
     expect(() => recordFor({ ...star, hash, ...change })).toThrow();
   }
@@ -70,4 +70,13 @@ test("never cache an incomplete read, and a cache failure does not hide live gam
   await expect(readCatalog(bad)).rejects.toThrow();
   const kv = { list: async () => ({ keys, list_complete: true }) };
   expect(await readCatalog(kv, { match: error, put: error })).toEqual([star]);
+});
+
+test("an unfamiliar cover theme still shows the game with default artwork", async () => {
+  const fields = { ...metadata, theme: "citrus" };
+  const kv = { list: async () => ({
+    keys: [{ name: "game:star-3", metadata: fields }], list_complete: true,
+  }) };
+  expect(await readCatalog(kv)).toEqual([star]);
+  expect(recordFor({ ...star, theme: "citrus", hash }).metadata).toEqual(metadata);
 });
