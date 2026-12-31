@@ -52,7 +52,7 @@
       font-weight: 800;
       border-radius: inherit;
     }
-    html:lang(de) [hreflang=de], html:lang(en) [hreflang=en] {
+    nav a[aria-current=page] {
       background: var(--ink);
       color: white;
     }
@@ -88,6 +88,7 @@
     }
     .shelf + .shelf { margin-top: 6rem }
     .box {
+      container-type: inline-size;
       display: flex;
       flex-direction: column;
       min-width: 0;
@@ -236,6 +237,25 @@
       .details { padding-block: .72rem .85rem }
       p { font-size: .88rem; margin-block: .34em .6em }
     }
+    /* With larger text, stack the cover and copy inside narrow cards. */
+    @container (max-width: 15rem) {
+      .cover, .details { grid-column: 1 / -1 }
+      .cover {
+        aspect-ratio: 2.8;
+        border: 0;
+        border-bottom: var(--line) solid;
+        border-radius: 1rem 1rem 0 0;
+      }
+      .cover img { width: 27% }
+      .details {
+        padding: .65rem .5rem .85rem;
+        justify-items: center;
+        text-align: center;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      h2 { font-size: 1.05rem }
+      .play { padding: .5em; font-size: .95rem; white-space: nowrap }
+    }
     @media (prefers-reduced-motion: reduce) {
       .box, .cover img { transition: none }
     }
@@ -243,8 +263,8 @@
 </head>
 <body>
   <nav>
-    <a href="/?lang=de" hreflang="de" lang="de" aria-label="Deutsch">DE</a>
-    <a href="/?lang=en" hreflang="en" lang="en" aria-label="English">EN</a>
+    <a href="/?lang=de" hreflang="de" lang="de" aria-label="Deutsch" aria-current="{{DE_CURRENT}}">DE</a>
+    <a href="/?lang=en" hreflang="en" lang="en" aria-label="English" aria-current="{{EN_CURRENT}}">EN</a>
   </nav>
   <main>
     <h1>

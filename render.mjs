@@ -55,6 +55,8 @@ export function render(template, language, games) {
   const content = shelves.join("") || `<p class="empty">${labels[lang].empty}</p>`;
   return template
     .replace("{{LANG}}", lang)
+    .replace("{{DE_CURRENT}}", lang === "de" ? "page" : "false")
+    .replace("{{EN_CURRENT}}", lang === "en" ? "page" : "false")
     .replaceAll("{{TITLE}}", labels[lang].title)
     .replace("{{SHELVES}}", () => content);
 }

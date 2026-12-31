@@ -94,6 +94,15 @@ test("language selection translates the shelf, play links and empty state", () =
     const html = render(template, locale, games.slice(0, 2));
     expect(html).toContain(`lang="${locale}"`);
     expect(html).toContain(`href="/?lang=${locale}"`);
+    const selected: string[] = [];
+    new HTMLRewriter()
+      .on('nav a[aria-current="page"]', {
+        element(link) {
+          selected.push(link.getAttribute("hreflang") ?? "");
+        },
+      })
+      .transform(html);
+    expect(selected).toEqual([locale]);
     expect(html).toContain(title);
     expect(html).toContain(summary);
     expect(html).toContain(action);
