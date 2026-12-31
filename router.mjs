@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-const gamePaths = new Set(["/busbande", "/mauzdoku"]);
+import { render } from "./render.mjs";
+import { isSlug } from "./scripts/catalog.mjs";
 
 function chooseLanguage(override, header) {
   if (override === "de" || override === "en") return override;
@@ -17,20 +18,32 @@ function chooseLanguage(override, header) {
   return best;
 }
 
-export function respond(request, template, origin = fetch) {
+export async function respond(request, template, catalog, origin = fetch) {
   const url = new URL(request.url);
-  if (gamePaths.has(url.pathname)) {
+  const shelf = url.pathname === "/" || url.pathname === "/index.html";
+  const slug = url.pathname.slice(1);
+  if (!shelf && !isSlug(slug)) return origin(request);
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    if (!shelf) return origin(request);
+    return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+  }
+  let games;
+  try {
+    games = await catalog();
+  } catch {
+    if (!shelf) return origin(request);
+    return new Response(null, {
+      status: 503,
+      headers: { "Retry-After": "60", "Cache-Control": "no-store" },
+    });
+  }
+  if (!shelf) {
+    if (!games.some(game => game.slug === slug)) return origin(request);
     url.pathname += "/";
     return Response.redirect(url.href, 307);
   }
-  if (url.pathname !== "/" && url.pathname !== "/index.html") {
-    return origin(request);
-  }
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
-  }
   const lang = chooseLanguage(url.searchParams.get("lang"), request.headers.get("Accept-Language") ?? "");
-  return new Response(request.method === "HEAD" ? null : template.replace("{{LANG}}", lang), {
+  return new Response(request.method === "HEAD" ? null : render(template, lang, games), {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Language": lang,

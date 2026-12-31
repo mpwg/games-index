@@ -2,12 +2,16 @@
 import { expect, test } from "bun:test";
 import { respond } from "./router.mjs";
 
-function visit(path, language = "de-AT", method = "GET") {
+const games = ["busbande", "mauzdoku", "new-3"].map(slug => ({
+  slug, title: slug, icon: "/" + slug + "/logo.png", de: "Hallo", en: "Hello",
+}));
+
+function visit(path, language = "de-AT", method = "GET", catalog = async () => games) {
   const request = new Request("https://games.gehri.xyz" + path, {
     method,
     headers: { "Accept-Language": language },
   });
-  return respond(request, '<html lang="{{LANG}}"></html>',
+  return respond(request, '<html lang="{{LANG}}">{{SHELVES}}</html>', catalog,
     (req) => new Response(req.url, { status: 404 }));
 }
 
@@ -33,7 +37,7 @@ test("the shelf negotiates languages without caching another visitor's language"
 });
 
 test("exact game paths normalize the trailing slash and preserve queries", async () => {
-  for (const game of ["busbande", "mauzdoku"]) {
+  for (const { slug: game } of games) {
     const response = await visit("/" + game + "?id=8%2B9&level=3");
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe(
@@ -48,4 +52,29 @@ test("leave game assets and unmatched paths to the existing origin", async () =>
     expect(response.status).toBe(404);
     expect(await response.text()).toBe("https://games.gehri.xyz" + path);
   }
+});
+
+test("the shelf and exact redirects use the same live catalog", async () => {
+  const page = await visit("/");
+  expect(await page.text()).toContain('href="/new-3/"');
+  const removed = await visit("/busbande", "de", "GET", async () => []);
+  expect(removed.status).toBe(404);
+});
+
+test("do not read KV for assets, paths owned by games or unsupported methods", async () => {
+  let calls = 0;
+  async function catalog() { calls++; return []; }
+  for (const path of ["/sw.js", "/other/one", "/other/", "/favicon.ico"]) {
+    expect((await visit(path, "en", "GET", catalog)).status).toBe(404);
+  }
+  expect((await visit("/", "en", "POST", catalog)).status).toBe(405);
+  expect(calls).toBe(0);
+});
+
+test("if no catalog is available, signal a temporary failure and preserve origin fallback", async () => {
+  async function unavailable() { throw new Error("KV unavailable"); }
+  const page = await visit("/", "en", "GET", unavailable);
+  expect(page.status).toBe(503);
+  expect(page.headers.get("retry-after")).toBe("60");
+  expect((await visit("/unknown", "en", "GET", unavailable)).status).toBe(404);
 });
