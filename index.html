@@ -1,0 +1,294 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="{{LANG}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c7ede8">
+  <meta name="referrer" content="same-origin">
+  <title>Spieleschrank · Game shelf</title>
+  <style>
+    :root {
+      --ink: #253452;
+      --paper: #fffcf0;
+      --wood: #794937;
+      --line: 3px;
+      color: var(--ink);
+      background: #c7ede8;
+      font-family: "Avenir Next", "Trebuchet MS", "DejaVu Sans", sans-serif;
+    }
+    * { box-sizing: border-box }
+    html:lang(de) main [lang=en], html:lang(en) main [lang=de] { display: none }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      align-items: center;
+      background:
+        repeating-linear-gradient(90deg, transparent 0 42px, #fff4 42px 44px, transparent 44px 48px, #fff3 48px 80px),
+        linear-gradient(#a8e1de, #e1f5df);
+      padding: max(4.5rem, env(safe-area-inset-top)) 0 max(4.5rem, env(safe-area-inset-bottom));
+    }
+    a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent }
+    a:focus-visible { outline: 4px solid #5533a1; outline-offset: 6px }
+    main { min-width: 0 }
+    nav {
+      position: absolute;
+      top: max(1.2rem, env(safe-area-inset-top));
+      right: max(4vw, env(safe-area-inset-right));
+      display: flex;
+      padding: 3px;
+      border-radius: 2rem;
+      border: 2px solid;
+      background: var(--paper);
+      box-shadow: 0 3px 0 #25345241;
+    }
+    nav a {
+      display: grid;
+      place-items: center;
+      width: 3.2rem;
+      min-height: 2.4rem;
+      font-size: .95rem;
+      font-weight: 800;
+      border-radius: inherit;
+    }
+    html:lang(de) [hreflang=de], html:lang(en) [hreflang=en] {
+      background: var(--ink);
+      color: white;
+    }
+    nav a:hover { text-decoration: underline; text-underline-offset: .15em }
+    h1, h2, .play {
+      font-family: ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", "DejaVu Sans", sans-serif;
+      font-weight: 900;
+      line-height: 1.08;
+    }
+    h1 {
+      font-size: clamp(2.4rem, 6.7vw, 5.3rem);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .17em;
+      letter-spacing: -.05em;
+      width: fit-content;
+      margin: 0 auto .72em;
+      transform: rotate(-2deg);
+      -webkit-text-stroke: .13em var(--paper);
+      paint-order: stroke fill;
+      filter: drop-shadow(0 .058em #81bcbb);
+    }
+    .rays { width: .66em; color: #ee8350 }
+    .rays:last-child { transform: scaleX(-1) }
+    .shelf {
+      width: min(94%, 68rem);
+      margin: auto;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      gap: clamp(1.5rem, 4vw, 3.5rem);
+    }
+    .box {
+      width: min(35%, 22rem);
+      position: relative;
+      background: var(--paper);
+      border: var(--line) solid;
+      border-radius: 1.65rem;
+      text-align: center;
+      box-shadow: inset 0 -7px #f6dbb4, 0 5px var(--ink), 0 14px 12px #24364e28;
+      margin-bottom: 5px;
+      transition: transform .18s ease-out;
+      --cover: #8bdffc;
+      --action: #84e2cf;
+      --side: #359d99;
+      --angle: -7deg;
+    }
+    .cat {
+      --cover: #ffc9cb;
+      --action: #ffb79b;
+      --side: #e58465;
+      --angle: 7deg;
+    }
+    .cover {
+      position: relative;
+      display: grid;
+      place-items: center;
+      aspect-ratio: 1.5;
+      background: var(--cover);
+      border-radius: 1.4rem 1.4rem 0 0;
+      border-bottom: var(--line) solid;
+      overflow: hidden;
+    }
+    .scene { position: absolute; width: 100%; height: 100% }
+    .cover img {
+      width: 47%;
+      height: auto;
+      background: white;
+      border: 5px solid white;
+      border-radius: 27%;
+      transform: rotate(var(--angle));
+      box-shadow: 0 5px #25345233, 0 10px 20px #25345223;
+      transition: transform .25s ease-out;
+    }
+    .details {
+      display: grid;
+      justify-items: center;
+      padding: 1.25rem 1.2rem 1.8rem;
+    }
+    h2 { margin: 0; font-size: clamp(1.8rem, 3.3vw, 2.75rem); letter-spacing: -.04em }
+    p { margin: .55em 0 1.05em; max-width: 26ch; font-size: 1.06rem; font-weight: 600; line-height: 1.4; text-wrap: balance }
+    .play {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .5em;
+      padding: .62em 1.75em;
+      border: var(--line) solid;
+      border-radius: 2rem;
+      background: var(--action);
+      box-shadow: inset 0 -4px var(--side), 0 2px var(--ink);
+      font-size: 1.14rem;
+    }
+    .play::before {
+      content: "";
+      border-style: solid;
+      border-width: .41em 0 .41em .64em;
+      border-color: transparent transparent transparent var(--ink);
+    }
+    @media (hover: hover) {
+      .box:hover { transform: translateY(-.46rem) }
+      .box:hover img { transform: rotate(0) scale(1.05) }
+    }
+    .box:active .play { box-shadow: inset 0 2px var(--side); transform: translateY(3px) }
+    .bracket, .plank { position: absolute; top: 100%; inset-inline: 0; pointer-events: none }
+    .bracket { display: none }
+    .plank, .bracket {
+      height: 1.8rem;
+      border: 3px solid var(--wood);
+      border-radius: .55rem;
+      background: linear-gradient(#ffdaa0 27%, #efad69 27% 82%, #df9658 82%);
+      box-shadow: 0 9px 0 #2534521c;
+    }
+    .plank::before, .plank::after, .bracket::before, .bracket::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 9%;
+      width: 1.7rem;
+      height: 2rem;
+      background: radial-gradient(circle, #794937 0 12%, transparent 14%), linear-gradient(#cb824c 25%, #f5b572 25%);
+      border: 3px solid var(--wood);
+      border-radius: 0 0 .7rem .7rem;
+      box-shadow: 0 6px 0 #2534521c;
+    }
+    .plank::after, .bracket::after { left: auto; right: 9% }
+    .prop { position: absolute; width: 12%; bottom: -1px; left: .5% }
+    .blocks { left: auto; right: .5% }
+    @media (min-width: 701px) and (max-width: 940px) {
+      .prop { display: none }
+      .box { width: 44% }
+    }
+    @media (max-width: 700px) {
+      :root { --line: 2.5px }
+      body { padding-block: 5rem }
+      nav { top: max(.75rem, env(safe-area-inset-top)) }
+      h1 { font-size: min(10vw, 3.6rem); margin-bottom: .85em }
+      .shelf { display: grid; grid-template-columns: 1fr; width: min(87%, 29rem); gap: 4.3rem }
+      .box { display: grid; grid-template-columns: 38% 1fr; width: 100%; text-align: left; border-radius: 1.25rem }
+      .cover { border-radius: 1rem 0 0 1rem; border: 0; border-right: var(--line) solid; aspect-ratio: auto }
+      .cover img { width: 77%; border-width: 3px }
+      .details { justify-items: start; padding: 1.15rem clamp(.8rem, 4vw, 1.25rem) 1.45rem }
+      h2 { font-size: clamp(1.32rem, 6.7vw, 2rem) }
+      p { font-size: .95rem; line-height: 1.32; text-wrap: pretty; margin-block: .45em .88em }
+      .play { font-size: 1rem; padding: .58em 1.2em }
+      .plank, .prop { display: none }
+      .bracket { display: block; inset-inline: -5%; top: calc(100% + 7px); height: 1.2rem }
+      .bracket::before, .bracket::after { width: 1.15rem; height: 1.2rem }
+      .box:hover { transform: none }
+    }
+    @media (max-width: 700px) and (max-height: 690px) {
+      body { padding-block: 4.5rem 3.25rem }
+      h1 { margin-bottom: .6em }
+      .shelf { gap: 3.45rem }
+      .details { padding-block: .72rem .85rem }
+      p { font-size: .88rem; margin-block: .34em .6em }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .box, .cover img { transition: none }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/?lang=de" hreflang="de" lang="de" aria-label="Deutsch">DE</a>
+    <a href="/?lang=en" hreflang="en" lang="en" aria-label="English">EN</a>
+  </nav>
+  <main>
+    <h1>
+      <svg class="rays" viewBox="0 0 56 60" aria-hidden="true">
+        <path id="ray" d="M37 33 12 21M46 18 36 5M34 48 17 51" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+      </svg>
+      <span lang="de">Spieleschrank</span><span lang="en">Game shelf</span>
+      <svg class="rays" viewBox="0 0 56 60" aria-hidden="true"><use href="#ray"/></svg>
+    </h1>
+    <div class="shelf">
+      <svg class="prop" viewBox="0 0 140 175" aria-hidden="true" stroke="#253452" stroke-width="4" stroke-linejoin="round">
+        <path fill="#40bb86" d="M71 105C73 61 34 52 33 71S64 96 71 105Q33 49 12 72Q7 98 71 105Z"/>
+        <path fill="#5ed39e" d="M73 105C67 38 126 36 123 58Q122 84 73 105Z"/>
+        <path fill="#96dc7e" d="M71 105C49 90 23 25 50 18C83 6 80 66 71 105Z"/>
+        <path d="M70 105Q69 61 50 36M71 105Q85 75 106 64M71 105Q54 83 26 79" fill="none" stroke-linecap="round"/>
+        <path fill="#ff906f" d="M32 113H108L99 161Q98 171 89 171H51Q42 171 41 161Z"/>
+        <rect x="26" y="101" width="88" height="22" rx="8" fill="#ffba8d"/>
+        <path d="M54 139V142M86 139V142M64 145Q70 153 76 145" fill="none" stroke-linecap="round"/>
+      </svg>
+      <a class="box bus" href="/busbande/">
+        <div class="cover">
+          <svg class="scene" viewBox="0 0 340 226" preserveAspectRatio="none" aria-hidden="true">
+            <path fill="#eaffff" d="M0 55Q13 33 29 44Q53 5 78 47Q99 46 99 68H0ZM247 91Q247 76 267 76Q284 32 315 66Q340 59 349 83V91Z"/>
+            <path fill="#59ba90" d="M0 138Q36 98 75 133Q97 118 121 149L238 139Q297 81 340 125V206H0Z"/>
+            <path fill="#a2e378" d="M0 158Q42 127 92 159L226 167Q297 129 340 146V210H0Z"/>
+            <path fill="#546484" d="M0 174H340V226H0Z"/>
+            <path stroke="#fff9cd" stroke-width="5" stroke-dasharray="30 17" d="M0 200H340"/>
+          </svg>
+          <img src="/busbande/v-41e8802a505877/icon512.png" width="512" height="512" alt="">
+        </div>
+        <div class="details">
+          <h2>Busbande</h2>
+          <p><span lang="de">Mach den Weg frei und hol alle Fahrgäste ab.</span><span lang="en">Clear a path for the buses and pick everyone up.</span></p>
+          <span class="play"><span lang="de">Spielen</span><span lang="en">Play</span></span>
+        </div>
+        <span class="bracket" aria-hidden="true"></span>
+      </a>
+      <a class="box cat" href="/mauzdoku/">
+        <div class="cover">
+          <svg class="scene" viewBox="0 0 340 226" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g transform="rotate(13 170 113)" stroke="#fff4e7" stroke-width="5">
+              <path fill="#d2c4fa" d="M-50 -40H60V63H127V130H-50Z"/>
+              <path fill="#b9ebd8" d="M60 -40H258V63H60Z"/>
+              <path fill="#ffe2a5" d="M-50 130H60V196H127V300H-50Z"/>
+              <path fill="#b9ebd8" d="M60 130H258V300H127V196H60Z"/>
+              <path fill="#d2c4fa" d="M258 130H420V300H258Z"/>
+              <path d="M258 -40V130M258 63H420M258 130H420" fill="none"/>
+            </g>
+            <path stroke="#77649d" stroke-width="8" stroke-linecap="round" opacity=".58" d="M35 42 51 67M30 62 56 47M281 164 299 192M276 187 304 170"/>
+            <path fill="white" d="M298 33Q300 51 314 52Q300 53 298 72Q296 53 282 52Q296 51 298 33ZM61 134Q62 149 75 150Q62 152 61 167Q60 152 47 150Q60 149 61 134Z"/>
+          </svg>
+          <img src="/mauzdoku/icon.svg" width="512" height="512" alt="">
+        </div>
+        <div class="details">
+          <h2>MauzDoku</h2>
+          <p><span lang="de">Finde die versteckten Katzen im bunten Raster.</span><span lang="en">Find the hidden cats in the colorful grid.</span></p>
+          <span class="play"><span lang="de">Spielen</span><span lang="en">Play</span></span>
+        </div>
+        <span class="bracket" aria-hidden="true"></span>
+      </a>
+      <svg class="prop blocks" viewBox="0 0 140 150" aria-hidden="true" stroke="#253452" stroke-width="4" stroke-linejoin="round">
+        <rect x="14" y="94" width="54" height="53" rx="7" fill="#ffc253"/>
+        <rect x="68" y="94" width="54" height="53" rx="7" fill="#ffa08c"/>
+        <path fill="#9c8ddd" d="M46 91Q41 91 44 85L72 43Q75 39 78 43L105 85Q109 91 102 91Z"/>
+        <path fill="#fff5c3" d="M41 103 46 114 58 116 49 124 51 136 41 130 31 136 33 124 25 116 37 114Z" stroke-width="3"/>
+        <circle cx="95" cy="120" r="13" fill="#fff5c3" stroke-width="3"/>
+      </svg>
+      <div class="plank" aria-hidden="true"></div>
+    </div>
+  </main>
+</body>
+</html>
