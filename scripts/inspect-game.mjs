@@ -74,12 +74,12 @@ function preferredIcon(icons, resolve) {
   return candidates[0];
 }
 
-export async function inspectGame({ slug, dist, de, en, theme }, fetcher = fetch) {
+export async function inspectGame({ slug, dist, de, en, theme, importLive }, fetcher = fetch) {
   if (typeof slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     throw new Error("Invalid game slug");
   }
-  if (!dist && slug !== "busbande" && slug !== "mauzdoku") {
-    throw new Error("A dist directory is required for new games");
+  if (!dist && importLive !== true) {
+    throw new Error("A dist directory is required unless importing a live game");
   }
   const root = new URL("https://games.gehri.xyz/" + slug + "/");
   const directory = dist ? await realpath(dist) : null;
@@ -140,16 +140,14 @@ export async function inspectGame({ slug, dist, de, en, theme }, fetcher = fetch
   const lang = (text(manifest.lang) || text(page.lang)).toLowerCase().split("-")[0];
   const description = text(manifest.description);
   const details = manifest.games;
+  const copy = { de: text(de) || text(details?.de), en: text(en) || text(details?.en) };
   const style = text(theme) || text(details?.theme);
   return {
     slug,
     title,
-    de:
-      text(de) ||
-      text(details?.de) ||
-      (lang === "de" && description) ||
-      "Spiele direkt im Browser.",
-    en: text(en) || text(details?.en) || (lang === "en" && description) || "Play in your browser.",
+    de: copy.de || (lang === "de" && description) || "Spiele direkt im Browser.",
+    en: copy.en || (lang === "en" && description) || "Play in your browser.",
+    fallbacks: ["de", "en"].filter((language) => !copy[language]),
     icon: icon.url.pathname,
     ...(style && { theme: style }),
     hash: new Bun.CryptoHasher("sha256").update(bytes).digest("hex"),

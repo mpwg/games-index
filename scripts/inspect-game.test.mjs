@@ -18,6 +18,7 @@ const manifest = {
     { src: "mask.png", sizes: "1024x1024", purpose: "maskable" },
   ],
 };
+const live = { slug: "busbande", importLive: true };
 const image = new Uint8Array([0x89, 80, 78, 71, 0, 0xff]);
 function fixture(slug = "busbande", meta = manifest, document = html) {
   const files = {
@@ -41,12 +42,13 @@ function fixture(slug = "busbande", meta = manifest, document = html) {
 
 test("resolve versioned manifests and choose the largest general-purpose icon", async () => {
   const { fetcher } = fixture();
-  expect(await inspectGame({ slug: "busbande" }, fetcher)).toEqual({
+  expect(await inspectGame(live, fetcher)).toEqual({
     slug: "busbande",
     title: "Busbande",
     de: "Fahrgäste abholen.",
     en: "Play in your browser.",
     icon: "/busbande/v-123/large.png",
+    fallbacks: ["de", "en"],
     hash: createHash("sha256").update(html).digest("hex"),
   });
 });
@@ -57,11 +59,15 @@ test("prefer SVG and merge explicit text over translated manifest details", asyn
     games: { de: "Finde Katzen.", en: "Find cats.", theme: "cat" },
     icons: [...manifest.icons, { src: "../icon.svg", sizes: "any" }],
   });
-  const result = await inspectGame({ slug: "mauzdoku", de: "Katzen suchen!" }, fetcher);
+  const result = await inspectGame(
+    { slug: "mauzdoku", importLive: true, de: "Katzen suchen!" },
+    fetcher,
+  );
   expect(result).toMatchObject({
     de: "Katzen suchen!",
     en: "Find cats.",
     theme: "cat",
+    fallbacks: [],
     icon: "/mauzdoku/icon.svg",
   });
 });
@@ -72,11 +78,29 @@ test("use the description only for its own language", async () => {
     lang: "en-GB",
     description: "Free the bus.",
   });
-  expect(await inspectGame({ slug: "busbande", theme: "bus" }, fetcher)).toMatchObject({
+  expect(await inspectGame({ ...live, theme: "bus" }, fetcher)).toMatchObject({
     de: "Spiele direkt im Browser.",
     en: "Free the bus.",
     theme: "bus",
+    fallbacks: ["de", "en"],
   });
+});
+
+test("identify each language that lacks a catalog-specific description", async () => {
+  const { fetcher } = fixture("busbande", { ...manifest, games: { en: "Find the bus.", de: " " } });
+  expect((await inspectGame(live, fetcher)).fallbacks).toEqual(["de"]);
+  const germanOnly = { ...live, de: "Fahrgäste abholen.", en: " " };
+  expect((await inspectGame(germanOnly, fixture().fetcher)).fallbacks).toEqual(["en"]);
+});
+
+test("existing games require an explicit live import regardless of name", async () => {
+  for (const slug of ["busbande", "mauzdoku", "space-2"]) {
+    const { fetcher } = fixture(slug);
+    for (const importLive of [undefined, false, "true"]) {
+      await expect(inspectGame({ slug, importLive }, fetcher)).rejects.toThrow(/dist/);
+    }
+    expect((await inspectGame({ slug, importLive: true }, fetcher)).slug).toBe(slug);
+  }
 });
 
 test("verify the local bytes of the entry, manifest and icon before registering a new game", async () => {
@@ -101,9 +125,11 @@ test("verify the local bytes of the entry, manifest and icon before registering 
   }
 });
 
-test("reject malformed names and unverified imports", async () => {
-  for (const slug of ["", "bad/name", "a..", "-a", "UPPER", "new-game"]) {
-    await expect(inspectGame({ slug }, fixture(slug).fetcher)).rejects.toThrow(/slug|dist/i);
+test("reject malformed names even on live import", async () => {
+  for (const slug of ["", "bad/name", "a..", "-a", "UPPER"]) {
+    await expect(inspectGame({ slug, importLive: true }, fixture(slug).fetcher)).rejects.toThrow(
+      /slug/i,
+    );
   }
 });
 
@@ -115,7 +141,7 @@ test("never follow links out of the game's scope", async () => {
     "./a%2fb",
   ]) {
     const { fetcher } = fixture("busbande", manifest, '<link rel="manifest" href="' + link + '">');
-    await expect(inspectGame({ slug: "busbande" }, fetcher)).rejects.toThrow(/scope|path/i);
+    await expect(inspectGame(live, fetcher)).rejects.toThrow(/scope|path/i);
   }
   for (const change of [
     { scope: "../../" },
@@ -123,7 +149,7 @@ test("never follow links out of the game's scope", async () => {
     { icons: [{ src: "//other.test/o.png" }] },
   ]) {
     const { fetcher } = fixture("busbande", { ...manifest, ...change });
-    await expect(inspectGame({ slug: "busbande" }, fetcher)).rejects.toThrow(/scope|icon/i);
+    await expect(inspectGame(live, fetcher)).rejects.toThrow(/scope|icon/i);
   }
 });
 
@@ -131,12 +157,12 @@ test("reject missing resources, wrong media types and malformed metadata", async
   for (const path of ["", "v-123/app.webmanifest", "v-123/large.png"]) {
     const { files, fetcher } = fixture();
     files[path][1] = "text/plain";
-    await expect(inspectGame({ slug: "busbande" }, fetcher)).rejects.toThrow(/type/i);
+    await expect(inspectGame(live, fetcher)).rejects.toThrow(/type/i);
     delete files[path];
-    await expect(inspectGame({ slug: "busbande" }, fetcher)).rejects.toThrow(/404/);
+    await expect(inspectGame(live, fetcher)).rejects.toThrow(/404/);
   }
   for (const change of [{ name: " " }, { icons: [{ src: "logo.js" }] }, { icons: [] }]) {
     const { fetcher } = fixture("busbande", { ...manifest, ...change });
-    await expect(inspectGame({ slug: "busbande" }, fetcher)).rejects.toThrow(/name|icon/i);
+    await expect(inspectGame(live, fetcher)).rejects.toThrow(/name|icon/i);
   }
 });
